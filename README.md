@@ -24,7 +24,7 @@ This project demonstrates advanced control systems design techniques applied to 
 - State feedback controller design using pole placement
 - Luenberger observer design for state estimation from slip measurements
 - Simulation on the nonlinear plant, with and without a dry→wet friction change
-- **Key Results:** On the linearized plant the observer-based controller regulates slip (171.36% overshoot, 2.907 s settling). On the nonlinear plant it does not: brake torque saturates at 0 Nm from t = 0.124 s and slip falls to 0 (steady-state error 0.200000). See [Performance Metrics](#performance-metrics).
+- **Key Results:** On the linearized plant the observer-based controller regulates slip (171.08% overshoot, 2.911 s settling). On the nonlinear plant it does not: brake torque saturates at 0 Nm from t = 0.123 s and slip falls to 0 (steady-state error 0.200000). See [Performance Metrics](#performance-metrics).
 
 ### 2. [Extra Credit - Advanced Control Techniques](Extra%20Credit%20Control%20Systems.pdf)
 **Minimum energy control and animated visualization**
@@ -32,7 +32,7 @@ This project demonstrates advanced control systems design techniques applied to 
 - Observer convergence demonstration with poor initial estimates
 - Animated simulation of the observer-based controller on the linearized model (`sec53.m`)
 - Animated GIF/AVI output with a heads-up display (HUD)
-- **Key Results:** observer Vx error within 0.2 m/s from t = 0.475 s on the linearized model (`sec52.m`). In the animation (linearized model), slip peaks at 1.468 at t = 1.19 s (the linear model has no limit at λ = 1) and is 0.448 in the last frame (t = 2.42 s), so it has not yet reached 0.2.
+- **Key Results:** observer Vx error within 0.2 m/s from t = 0.475 s on the linearized model (`sec52.m`). In the animation (linearized model), slip swings from −1.576 (t = 0.21 s) to 1.452 (t = 1.19 s), outside the physical range 0-1 that the linear model does not enforce, and is 0.453 in the last frame (t = 2.40 s), so it has not yet reached 0.2.
 
 ## Technical Highlights
 
@@ -55,8 +55,8 @@ Wheel Speed Sensors → Observer → State Feedback Controller → Brake Modulat
 - **Controllability:** Full rank controllability matrix - all states controllable via brake torque
 - **Observability:** Rank-2 observable subsystem [Vx, λ] sufficient for ABS control
 - **Controller Design:** Pole placement with ts = 2s, ζ = 0.9 specifications
-- **Observer Design:** Luenberger observer with poles 5× the controller poles (−10.000 ± 4.843j). On the linearized plant the Vx estimate is within 0.2 m/s (1% of Vx*) of the true value from t = 0.446 s (`sec42.m`); on the nonlinear plant it diverges (see Key Findings)
-- **Performance:** 171.36% overshoot, 2.907 s settling on the linearized plant; slip is not regulated on the nonlinear plant (see [Performance Metrics](#performance-metrics))
+- **Observer Design:** Luenberger observer with poles 5× the controller poles (−10.000 ± 4.843j). On the linearized plant the Vx estimate is within 0.2 m/s (1% of Vx*) of the true value from t = 0.449 s (`sec42.m`); on the nonlinear plant it diverges (see Key Findings)
+- **Performance:** 171.08% overshoot, 2.911 s settling on the linearized plant; slip is not regulated on the nonlinear plant (see [Performance Metrics](#performance-metrics))
 - **Friction Change:** dry→wet switch at t = 0.5 s (`sec45.m`); it has no effect because slip has already collapsed to 0 (see Key Findings)
 - **Minimum Energy Control:** open-loop input from the integrated controllability Gramian steers the linearized model from [21; 0.35] to final deviation [-0.000103; -0.000197] at T = 2 s, within actuator limits (496.74-844.20 Nm; peak |u − u*| = 228.654 Nm)
 - **Animation:** GIF of the linearized closed loop showing car position, true vs. estimated Vx and λ, and a HUD
@@ -73,7 +73,7 @@ Control-Systems-Engineering-Project/
 │   ├── sec51.m           # Section 5.1: Minimum energy control
 │   ├── sec52.m           # Section 5.2: Observer convergence demo
 │   └── sec53.m           # Section 5.3: Animated ABS simulation
-│   └── sec53.gif         # Animation output (6.74 MB)
+│   └── sec53.gif         # Animation output (6.63 MB)
 ├── Extra Credit Control Systems.pdf       # Extra credit report
 ├── Final Report Controls Systems.pdf      # Main project report
 └── README.md                              # This file
@@ -177,12 +177,12 @@ C = [0  0  1]
 
 | Metric | Linear Plant (`sec43.m`) | Nonlinear Plant (`sec44.m`) |
 |--------|-------------|-----------------|
-| Overshoot (printed) | 171.36% | 50.17%, which is the initial slip λ₀ = 0.30 (max λ = 0.3003 at t = 0.002 s), not a response overshoot |
-| Settling Time (±2% band) | 2.907s | Does not settle: slip passes through the band at 0.039 s on its way to 0 and does not return |
-| Steady-State Error | 0.000128 | 0.200000 (slip ends at 0) |
-| Control Effort | 656.24-765.20 Nm | 0-725.40 Nm; 0 Nm (brake released) from t = 0.124 s to the end |
+| Overshoot (printed) | 171.08% | 50.09%, which is the initial slip λ₀ = 0.30 (max λ = 0.3002 at t = 0.001 s), not a response overshoot |
+| Settling Time (±2% band) | 2.911s | Does not settle: slip passes through the band at 0.038 s on its way to 0 and does not return |
+| Steady-State Error | 0.000129 | 0.200000 (slip ends at 0) |
+| Control Effort | 656.40-764.75 Nm | 0-725.40 Nm; 0 Nm (brake released) from t = 0.123 s to the end |
 
-The scripts' `ts(2%)` is the first sample inside the ±2% band. For the linear plant that is also the settling time; for the nonlinear plant (printed 0.039 s) it is not.
+The scripts' `ts(2%)` is the first sample inside the ±2% band. For the linear plant that is also the settling time; for the nonlinear plant (printed 0.038 s) it is not.
 
 ### Vehicle Parameters
 
@@ -208,13 +208,13 @@ The scripts' `ts(2%)` is the first sample inside the ±2% band. For the linear p
 
 ### 3. Controller Performance
 - **Separation principle validated:** Observer-based control nearly identical to perfect state feedback
-- **Nonlinear plant:** the linear design does not regulate slip. The observer's Vx estimate rises above 20 m/s, feedback on it cuts brake torque to 0 Nm by t = 0.124 s, and slip falls to 0. The cause is the linearization point: at λ* = 0.2 the vehicle decelerates at μ*·g ≈ 6.28 m/s², so (Vx* = 20 m/s, λ* = 0.2) is not an equilibrium of the nonlinear model, and feedback that holds Vx at 20 m/s works against the deceleration that braking produces.
-- **Friction change (dry→wet at t = 0.5 s):** the "45%" is the change in c₁ (1.2801 → 0.70, a 45.3% drop; c₂ and c₃ also change, see `sec45.m`). Friction at the operating point drops 48.9% (μ = 0.6397 → 0.3266). The change has no effect in `sec45.m`: slip has already collapsed to 0 and brake torque is saturated at 0 Nm by about 0.12 s, and at λ = 0 friction is 0 on either surface. Slip and torque after 0.5 s match `sec44.m` (no friction change) to machine precision, which is why both scripts print the same metrics.
+- **Nonlinear plant:** the linear design does not regulate slip. The observer's Vx estimate rises above 20 m/s, feedback on it cuts brake torque to 0 Nm by t = 0.123 s, and slip falls to 0. The cause is the linearization point: at λ* = 0.2 the vehicle decelerates at μ*·g = 6.2751 m/s² (`sec3_analysis.m`), so (Vx* = 20 m/s, λ* = 0.2) is not an equilibrium of the nonlinear model, and feedback that holds Vx at 20 m/s works against the deceleration that braking produces.
+- **Friction change (dry→wet at t = 0.5 s):** the "45%" is the change in c₁ (1.2801 → 0.70, a 45.3% drop; c₂ and c₃ also change, see `sec45.m`). Friction at the operating point drops 48.9% (μ = 0.6397 → 0.3266). The change has no effect in `sec45.m`: slip has already collapsed to 0 and brake torque is saturated at 0 Nm by about 0.12 s, and at λ = 0 friction is 0 on either surface. Slip and torque after 0.5 s match `sec44.m` (no friction change) to within the solver tolerance, which is why both scripts print the same metrics.
 
 ### 4. Practical Implications
 - **Measurement:** the only measured output is slip ratio λ, and the observer estimates Vx from it. In practice λ = 1 − Rω/Vx itself needs a vehicle-speed reference in addition to wheel speed; the model treats λ as directly measured.
 - **Bounded control effort** within actuator limits (0-1200 Nm)
-- **Observer convergence:** 0.446 s on the linearized plant (first time the Vx error is within 0.2 m/s, `sec42.m`). On the nonlinear plant the estimate diverges: 56.08 m/s at t = 5 s against a true 18.89 m/s (final values of the simulated trajectories `Vxhat_tr` and `Vx_tr` in `sec44.m`)
+- **Observer convergence:** 0.449 s on the linearized plant (first time the Vx error is within 0.2 m/s, `sec42.m`). On the nonlinear plant the estimate diverges: 56.08 m/s at t = 5 s against a true 18.90 m/s (final values of the simulated trajectories `Vxhat_tr` and `Vx_tr` in `sec44.m`)
 - **Model mismatch:** the design that works on the linearized plant does not carry over to the nonlinear plant (see Controller Performance above)
 
 ## Applications
