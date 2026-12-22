@@ -219,12 +219,7 @@ The scripts' `ts(2%)` is the first sample inside the ±2% band. For the linear p
 
 ## Applications
 
-This control strategy is applicable to:
-- **Automotive Safety Systems:** Modern ABS implementations
-- **Brake-by-Wire Systems:** Electronic brake force distribution
-- **Autonomous Vehicles:** Emergency braking controllers
-- **Motorcycle ABS:** Similar slip ratio control objectives
-- **Aircraft Landing Systems:** Anti-skid braking control
+This is a coursework study on a quarter-vehicle model, not a validated controller. Slip-ratio regulation of this kind is the problem addressed in automotive and motorcycle ABS, brake-by-wire systems, and aircraft anti-skid braking. A design for those would first need to regulate slip on the nonlinear plant (see Key Findings).
 
 ## Future Work
 
