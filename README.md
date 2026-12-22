@@ -29,7 +29,7 @@ This project demonstrates advanced control systems design techniques applied to 
 - Minimum energy open-loop input toward equilibrium over T = 2 s (the simulated state ends at λ = 0.513, Vx = 20.167 m/s, not at the target)
 - Observer convergence demonstration with poor initial estimates
 - Animated simulation of the observer-based controller on the linearized model (`sec53.m`)
-- Interactive visualization with heads-up display (HUD)
+- Animated GIF/AVI output with a heads-up display (HUD)
 - **Key Results:** observer Vx error within 0.2 m/s from t = 0.472 s on the linearized model (`sec52.m`). In the animation (linearized model), slip peaks at 1.468 at t = 1.19 s (the linear model has no limit at λ = 1) and is 0.448 in the last frame (t = 2.42 s), so it has not yet reached 0.2.
 
 ## Technical Highlights
@@ -98,9 +98,8 @@ All sections include comprehensive plots:
 ## Getting Started
 
 ### Prerequisites
-- MATLAB R2020b or later
-- Control System Toolbox
-- (Optional) Symbolic Math Toolbox for analytical verification
+- MATLAB R2020b or later (all eight scripts run without errors on R2026a)
+- Control System Toolbox (`place`)
 
 ### Running the Code
 
@@ -263,7 +262,7 @@ This control strategy is applicable to:
 
 ## Tools Used
 
-- **MATLAB/Simulink** - All analysis, simulations, and computations
+- **MATLAB** - All simulations and plots (`Matlab Code/`)
 - **LaTeX/Overleaf** - Professional technical report preparation
 - **Claude AI** - Document formatting and structuring assistance
 - **Microsoft Copilot** - MATLAB debugging and code optimization
