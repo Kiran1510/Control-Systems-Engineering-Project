@@ -21,7 +21,7 @@ This project demonstrates advanced control systems design techniques applied to 
 - Standard form decomposition revealing unobservable position state
 - State feedback controller design using pole placement
 - Luenberger observer design for state estimation from slip measurements
-- Validation on nonlinear plant with disturbance rejection
+- Simulation on the nonlinear plant, with and without a dry→wet friction change
 - **Key Results:** On the linearized plant the observer-based controller regulates slip (171.36% overshoot, 2.907 s settling). On the nonlinear plant it does not: brake torque saturates at 0 Nm from t = 0.124 s and slip falls to 0 (steady-state error 0.200000). See [Performance Metrics](#performance-metrics).
 
 ### 2. [Extra Credit - Advanced Control Techniques](Extra%20Credit%20Control%20Systems.pdf)
@@ -55,7 +55,7 @@ Wheel Speed Sensors → Observer → State Feedback Controller → Brake Modulat
 - **Controller Design:** Pole placement with ts = 2s, ζ = 0.9 specifications
 - **Observer Design:** 5× faster poles than controller for rapid convergence (0.446s)
 - **Performance:** 171.36% overshoot, 2.907 s settling on the linearized plant; slip is not regulated on the nonlinear plant (see [Performance Metrics](#performance-metrics))
-- **Disturbance Rejection:** Maintains performance under 45% friction reduction (dry→wet)
+- **Friction Change:** dry→wet switch at t = 0.5 s (`sec45.m`); it has no effect because slip has already collapsed to 0 (see Key Findings)
 - **Minimum Energy Control:** Optimal open-loop steering within actuator limits
 - **Animation:** Real-time visualization demonstrating control effectiveness
 
@@ -93,7 +93,7 @@ All sections include comprehensive plots:
 - Control effort within actuator limits
 - Phase portraits showing system dynamics
 - Estimation error decay (exponential convergence)
-- Disturbance rejection response
+- Response to the dry→wet friction change (`sec45.m`)
 
 ## Getting Started
 
@@ -207,7 +207,7 @@ The scripts' `ts(2%)` is the first sample inside the ±2% band. For the linear p
 ### 3. Controller Performance
 - **Separation principle validated:** Observer-based control nearly identical to perfect state feedback
 - **Nonlinear plant:** the linear design does not regulate slip. The observer's Vx estimate rises above 20 m/s, feedback on it cuts brake torque to 0 Nm by t = 0.124 s, and slip falls to 0. The cause is the linearization point: at λ* = 0.2 the vehicle decelerates at μ*·g ≈ 6.28 m/s², so (Vx* = 20 m/s, λ* = 0.2) is not an equilibrium of the nonlinear model, and feedback that holds Vx at 20 m/s works against the deceleration that braking produces.
-- **Disturbance rejection:** Maintains performance under 45% friction drop
+- **Friction change (dry→wet at t = 0.5 s):** the "45%" is the change in c₁ (1.2801 → 0.70, a 45.3% drop; c₂ and c₃ also change, see `sec45.m`). Friction at the operating point drops 48.9% (μ = 0.6397 → 0.3266). The change has no effect in `sec45.m`: slip has already collapsed to 0 and brake torque is saturated at 0 Nm by about 0.12 s, and at λ = 0 friction is 0 on either surface. Slip and torque after 0.5 s match `sec44.m` (no friction change) to machine precision, which is why both scripts print the same metrics.
 
 ### 4. Practical Implications
 - Controller uses **only wheel speed sensors** (no direct velocity measurement needed)
