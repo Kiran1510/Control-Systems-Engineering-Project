@@ -22,7 +22,7 @@ This project demonstrates advanced control systems design techniques applied to 
 - State feedback controller design using pole placement
 - Luenberger observer design for state estimation from slip measurements
 - Validation on nonlinear plant with disturbance rejection
-- **Key Results:** 50% overshoot, 0.039s settling time, excellent disturbance rejection
+- **Key Results:** On the linearized plant the observer-based controller regulates slip (171.36% overshoot, 2.907 s settling). On the nonlinear plant it does not: brake torque saturates at 0 Nm from t = 0.124 s and slip falls to 0 (steady-state error 0.200000). See [Performance Metrics](#performance-metrics).
 
 ### 2. [Extra Credit - Advanced Control Techniques](Extra%20Credit%20Control%20Systems.pdf)
 **Minimum energy control and animated visualization**
@@ -54,7 +54,7 @@ Wheel Speed Sensors → Observer → State Feedback Controller → Brake Modulat
 - **Observability:** Rank-2 observable subsystem [Vx, λ] sufficient for ABS control
 - **Controller Design:** Pole placement with ts = 2s, ζ = 0.9 specifications
 - **Observer Design:** 5× faster poles than controller for rapid convergence (0.446s)
-- **Performance:** 50% overshoot, 0.039s settling time on nonlinear plant
+- **Performance:** 171.36% overshoot, 2.907 s settling on the linearized plant; slip is not regulated on the nonlinear plant (see [Performance Metrics](#performance-metrics))
 - **Disturbance Rejection:** Maintains performance under 45% friction reduction (dry→wet)
 - **Minimum Energy Control:** Optimal open-loop steering within actuator limits
 - **Animation:** Real-time visualization demonstrating control effectiveness
@@ -173,12 +173,14 @@ C = [0  0  1]
 
 ### Performance Metrics
 
-| Metric | Linear Plant | Nonlinear Plant |
+| Metric | Linear Plant (`sec43.m`) | Nonlinear Plant (`sec44.m`) |
 |--------|-------------|-----------------|
-| Overshoot | 171.36% | 50.17% |
-| Settling Time | 2.907s | 0.039s |
-| Steady-State Error | 0.000128 | 0.000000 |
-| Control Effort | 656-765 Nm | 0-725 Nm |
+| Overshoot (printed) | 171.36% | 50.17%, which is the initial slip λ₀ = 0.30 (max λ = 0.3003 at t = 0.002 s), not a response overshoot |
+| Settling Time (±2% band) | 2.907s | Does not settle: slip passes through the band at 0.039 s on its way to 0 and does not return |
+| Steady-State Error | 0.000128 | 0.200000 (slip ends at 0) |
+| Control Effort | 656.24-765.20 Nm | 0-725.40 Nm; 0 Nm (brake released) from t = 0.124 s to the end |
+
+The scripts' `ts(2%)` is the first sample inside the ±2% band. For the linear plant that is also the settling time; for the nonlinear plant (printed 0.039 s) it is not.
 
 ### Vehicle Parameters
 
@@ -204,14 +206,14 @@ C = [0  0  1]
 
 ### 3. Controller Performance
 - **Separation principle validated:** Observer-based control nearly identical to perfect state feedback
-- **Nonlinear improvement:** 121% overshoot reduction due to friction saturation
+- **Nonlinear plant:** the linear design does not regulate slip. The observer's Vx estimate rises above 20 m/s, feedback on it cuts brake torque to 0 Nm by t = 0.124 s, and slip falls to 0. The cause is the linearization point: at λ* = 0.2 the vehicle decelerates at μ*·g ≈ 6.28 m/s², so (Vx* = 20 m/s, λ* = 0.2) is not an equilibrium of the nonlinear model, and feedback that holds Vx at 20 m/s works against the deceleration that braking produces.
 - **Disturbance rejection:** Maintains performance under 45% friction drop
 
 ### 4. Practical Implications
 - Controller uses **only wheel speed sensors** (no direct velocity measurement needed)
 - **Bounded control effort** within actuator limits (0-1200 Nm)
 - **Fast convergence:** Observer estimates ready within 0.5s
-- **Robust to model mismatch:** Performs better on nonlinear plant than predicted
+- **Model mismatch:** the design that works on the linearized plant does not carry over to the nonlinear plant (see Controller Performance above)
 
 ## Applications
 
@@ -282,4 +284,4 @@ GitHub: [@Kiran1510](https://github.com/Kiran1510)
 
 ---
 
-*This project demonstrates advanced control system design techniques including linearization, stability analysis, controllability/observability decomposition, state feedback control, Luenberger observer design, and validation on nonlinear dynamics - all applied to a practical automotive safety system.*
+*This project demonstrates advanced control system design techniques including linearization, stability analysis, controllability/observability decomposition, state feedback control, Luenberger observer design, and testing on the nonlinear dynamics - all applied to a practical automotive safety system.*
