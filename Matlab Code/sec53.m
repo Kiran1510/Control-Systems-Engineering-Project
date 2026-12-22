@@ -67,7 +67,6 @@ N = numel(t);
 
 % setup figure
 fig = figure('Color','k','Position',[100 100 1200 600]);
-set(fig,'Renderer','opengl');
 
 % left panel: car animation
 axA = subplot(2,2,[1 3]);
