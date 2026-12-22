@@ -40,7 +40,7 @@ This project demonstrates advanced control systems design techniques applied to 
 - **Plant:** Nonlinear quarter-vehicle ABS model
 - **States:** Stopping distance (Sx), vehicle velocity (Vx), slip ratio (λ)
 - **Control Input:** Brake torque (0-1200 Nm)
-- **Output:** Slip ratio from wheel speed sensors
+- **Output:** Slip ratio λ, treated as directly measured (see Practical Implications)
 - **Operating Point:** λ* = 0.2, Vx* = 20 m/s, slightly past the dry-road friction peak (peak at λ = 0.170; ∂μ/∂λ = −0.1464 at λ*)
 
 ### Control Architecture
@@ -212,7 +212,7 @@ The scripts' `ts(2%)` is the first sample inside the ±2% band. For the linear p
 - **Friction change (dry→wet at t = 0.5 s):** the "45%" is the change in c₁ (1.2801 → 0.70, a 45.3% drop; c₂ and c₃ also change, see `sec45.m`). Friction at the operating point drops 48.9% (μ = 0.6397 → 0.3266). The change has no effect in `sec45.m`: slip has already collapsed to 0 and brake torque is saturated at 0 Nm by about 0.12 s, and at λ = 0 friction is 0 on either surface. Slip and torque after 0.5 s match `sec44.m` (no friction change) to machine precision, which is why both scripts print the same metrics.
 
 ### 4. Practical Implications
-- Controller uses **only wheel speed sensors** (no direct velocity measurement needed)
+- **Measurement:** the only measured output is slip ratio λ, and the observer estimates Vx from it. In practice λ = 1 − Rω/Vx itself needs a vehicle-speed reference in addition to wheel speed; the model treats λ as directly measured.
 - **Bounded control effort** within actuator limits (0-1200 Nm)
 - **Observer convergence:** 0.446 s on the linearized plant (first time the Vx error is within 0.2 m/s, `sec42.m`). On the nonlinear plant the estimate diverges: 56.08 m/s at t = 5 s against a true 18.89 m/s (final values of the simulated trajectories `Vxhat_tr` and `Vx_tr` in `sec44.m`)
 - **Model mismatch:** the design that works on the linearized plant does not carry over to the nonlinear plant (see Controller Performance above)
