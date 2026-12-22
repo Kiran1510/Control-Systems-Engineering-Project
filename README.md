@@ -101,8 +101,8 @@ All sections include comprehensive plots:
 ## Getting Started
 
 ### Prerequisites
-- MATLAB R2020b or later (all nine scripts run without errors on R2026a)
-- Control System Toolbox (`place`)
+- MATLAB R2026a: all nine scripts run without errors. Older releases have not been tested.
+- Control System Toolbox (`place`, `ss`, `lsim`)
 
 ### Running the Code
 
