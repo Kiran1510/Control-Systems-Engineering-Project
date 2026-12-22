@@ -141,7 +141,7 @@ run('sec53.m')
 To view the ABS animation:
 1. Open `sec53.gif` in any image viewer
 2. Or run `sec53.m` in MATLAB to generate a new animation
-3. Online version available at: [Google Drive Link](https://drive.google.com/file/d/1JR51Bv2CDtsQCkMc6gjYQltOd6ImC8ex/view?usp=sharing)
+3. The original animation submitted with the extra-credit report, made before the integration fix, is on [Google Drive](https://drive.google.com/file/d/1JR51Bv2CDtsQCkMc6gjYQltOd6ImC8ex/view?usp=sharing)
 
 ## Technical Details
 
