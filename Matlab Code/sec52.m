@@ -30,13 +30,8 @@ x0_abs = [21; 0.35];
 x0     = x0_abs - x_star;
 xf = [0; 0];
 
-% minimum-energy open-loop input
-W = zeros(2,2);
-for k = 1:N
-    s = t(k);
-    E = expm(A*s);
-    W = W + (E*(B*B')*E')*dt;
-end
+% minimum-energy open-loop input (Gramian by adaptive quadrature, as in 5.1)
+W = integral(@(s) expm(A*s)*(B*B')*expm(A'*s), 0, T, 'ArrayValued', true);
 Winv = pinv(W);
 
 delta = (xf - expm(A*T)*x0);
@@ -61,19 +56,14 @@ x_true(:,1) = x0;
 xhat0_abs  = [25; 0.05];
 x_hat(:,1) = xhat0_abs - x_star;
 
-for k = 1:N-1
-    % true output (deviation)
-    y_tilde = C*x_true(:,k);
-
-    % true plant dynamics
-    xdot = A*x_true(:,k) + B*u_tilde(k);
-    x_true(:,k+1) = x_true(:,k) + xdot*dt;
-
-    % observer dynamics
-    yhat_tilde = C*x_hat(:,k);
-    xhat_dot = A*x_hat(:,k) + B*u_tilde(k) + L*(y_tilde - yhat_tilde);
-    x_hat(:,k+1) = x_hat(:,k) + xhat_dot*dt;
-end
+% plant:    x_dot    = A x + B u,  y = C x
+% observer: xhat_dot = A xhat + B u + L (y - C xhat)
+% simulated together with lsim (same method as 5.1, so x_true is the 5.1 trajectory)
+A_aug = [A, zeros(2); L*C, A - L*C];
+B_aug = [B; B];
+[~, ~, xs] = lsim(ss(A_aug, B_aug, eye(4), 0), u_tilde, t, [x_true(:,1); x_hat(:,1)], 'foh');
+x_true = xs(:,1:2).';
+x_hat  = xs(:,3:4).';
 
 % convert to absolute for plotting
 x_true_abs = x_true + x_star;
