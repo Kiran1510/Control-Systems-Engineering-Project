@@ -202,7 +202,7 @@ C = [0  0  1]
 
 ### 1. Stability Analysis
 - Open-loop system is **unstable** with two positive eigenvalues
-- Instability arises from operating on downslope of friction curve (∂μ/∂λ < 0)
+- The fast unstable mode (2.9059) comes mainly from the slip equation's diagonal term, A₃₃ = 2.7380. `sec3_analysis.m` splits it into 2.4242 from the negative friction slope (∂μ/∂λ = −0.1464) and 0.3138 (μ*g/Vx*) from the vehicle's deceleration. Linearized at the friction peak, where ∂μ/∂λ = 0, A₃₃ is still 0.3150, so operating past the peak makes the slip mode much more unstable but is not the only cause.
 - Active feedback control is **necessary** for ABS operation
 
 ### 2. Controllability/Observability
