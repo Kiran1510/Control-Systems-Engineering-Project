@@ -30,7 +30,7 @@ This project demonstrates advanced control systems design techniques applied to 
 - Observer convergence demonstration with poor initial estimates
 - Real-time animated simulation showing ABS operation
 - Interactive visualization with heads-up display (HUD)
-- **Key Results:** 0.5s observer convergence, successful regulation with animation
+- **Key Results:** observer Vx error within 0.2 m/s from t = 0.472 s on the linearized model (`sec52.m`), successful regulation with animation
 
 ## Technical Highlights
 
@@ -53,7 +53,7 @@ Wheel Speed Sensors → Observer → State Feedback Controller → Brake Modulat
 - **Controllability:** Full rank controllability matrix - all states controllable via brake torque
 - **Observability:** Rank-2 observable subsystem [Vx, λ] sufficient for ABS control
 - **Controller Design:** Pole placement with ts = 2s, ζ = 0.9 specifications
-- **Observer Design:** 5× faster poles than controller for rapid convergence (0.446s)
+- **Observer Design:** Luenberger observer with poles 5× the controller poles (−10.000 ± 4.843j). On the linearized plant the Vx estimate is within 0.2 m/s (1% of Vx*) of the true value from t = 0.446 s (`sec42.m`); on the nonlinear plant it diverges (see Key Findings)
 - **Performance:** 171.36% overshoot, 2.907 s settling on the linearized plant; slip is not regulated on the nonlinear plant (see [Performance Metrics](#performance-metrics))
 - **Friction Change:** dry→wet switch at t = 0.5 s (`sec45.m`); it has no effect because slip has already collapsed to 0 (see Key Findings)
 - **Minimum Energy Control:** Optimal open-loop steering within actuator limits
@@ -212,7 +212,7 @@ The scripts' `ts(2%)` is the first sample inside the ±2% band. For the linear p
 ### 4. Practical Implications
 - Controller uses **only wheel speed sensors** (no direct velocity measurement needed)
 - **Bounded control effort** within actuator limits (0-1200 Nm)
-- **Fast convergence:** Observer estimates ready within 0.5s
+- **Observer convergence:** 0.446 s on the linearized plant (first time the Vx error is within 0.2 m/s, `sec42.m`). On the nonlinear plant the estimate diverges: 56.08 m/s at t = 5 s against a true 18.89 m/s (`sec44.m`)
 - **Model mismatch:** the design that works on the linearized plant does not carry over to the nonlinear plant (see Controller Performance above)
 
 ## Applications
