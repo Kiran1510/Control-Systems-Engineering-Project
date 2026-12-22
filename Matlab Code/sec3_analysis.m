@@ -34,7 +34,7 @@ fprintf('  dmu/dlambda = %.4f, dmu/dVx = %.4f\n', dmu_dlam, dmu_dVx);
 fprintf('  friction peak at lambda = %.3f (mu = %.4f at Vx*)\n\n', lambda_peak, mu_friction(lambda_peak, Vx_star, c));
 
 % the operating point holds slip constant, but the vehicle still decelerates
-f_star = abs_dynamics(x_star, u_star, m, Jw, R, g, FN, c);
+f_star = abs_dynamics(x_star, u_star, m, Jw, R, FN, c);
 fprintf('f(x*, u*) = [%.4f; %.4f; %.2e]\n', f_star(1), f_star(2), f_star(3));
 fprintf('  (lambda_dot = 0, but Vx_dot = -mu*g, so this is not an equilibrium in Vx)\n\n');
 
@@ -44,12 +44,12 @@ A = zeros(n, n);
 for j = 1:n
     dx = zeros(n,1);
     dx(j) = 1e-6 * max(1, abs(x_star(j)));
-    A(:,j) = (abs_dynamics(x_star+dx, u_star, m, Jw, R, g, FN, c) - ...
-              abs_dynamics(x_star-dx, u_star, m, Jw, R, g, FN, c)) / (2*dx(j));
+    A(:,j) = (abs_dynamics(x_star+dx, u_star, m, Jw, R, FN, c) - ...
+              abs_dynamics(x_star-dx, u_star, m, Jw, R, FN, c)) / (2*dx(j));
 end
 du = 1e-6 * u_star;
-B = (abs_dynamics(x_star, u_star+du, m, Jw, R, g, FN, c) - ...
-     abs_dynamics(x_star, u_star-du, m, Jw, R, g, FN, c)) / (2*du);
+B = (abs_dynamics(x_star, u_star+du, m, Jw, R, FN, c) - ...
+     abs_dynamics(x_star, u_star-du, m, Jw, R, FN, c)) / (2*du);
 C = [0 0 1];
 
 fprintf('linearized system (x = [Sx; Vx; lambda]):\n');
@@ -73,8 +73,8 @@ fprintf('  A(3,3) = %.4f = %.4f (friction slope) + %.4f (deceleration, mu*g/Vx)\
 x_pk  = [0; Vx_star; lambda_peak];
 u_pk  = mu_friction(lambda_peak, Vx_star, c) * FN * R * (1 + (1-lambda_peak)*Jw/(m*R^2));
 dl    = [0; 0; 1e-6];
-f_pk  = (abs_dynamics(x_pk+dl, u_pk, m, Jw, R, g, FN, c) - ...
-         abs_dynamics(x_pk-dl, u_pk, m, Jw, R, g, FN, c)) / (2*dl(3));
+f_pk  = (abs_dynamics(x_pk+dl, u_pk, m, Jw, R, FN, c) - ...
+         abs_dynamics(x_pk-dl, u_pk, m, Jw, R, FN, c)) / (2*dl(3));
 fprintf('  A(3,3) at the friction peak (lambda = %.3f) = %.4f\n\n', lambda_peak, f_pk(3));
 
 % controllability and observability
@@ -166,8 +166,8 @@ function mu = mu_friction(lambda, Vx, c)
     mu = (c(1)*(1-exp(-c(2)*lambda)) - c(3)*lambda) .* exp(-c(4)*Vx);
 end
 
-function xdot = abs_dynamics(x, u, m, Jw, R, g, FN, c)
-    % nonlinear quarter-vehicle model, same equations as sec44
+function xdot = abs_dynamics(x, u, m, Jw, R, FN, c)
+    % nonlinear quarter-vehicle model, same equations as sec44 (FN/m = g)
     Vx  = x(2);
     lam = x(3);
     mu = mu_friction(lam, Vx, c);
