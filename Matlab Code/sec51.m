@@ -24,13 +24,10 @@ x0_abs = [21; 0.35];
 x0     = x0_abs - x_star;
 xf = [0; 0];
 
-% finite-horizon controllability gramian
-W = zeros(2,2);
-for k = 1:N
-    s  = t(k);
-    E  = expm(Ao*s);
-    W  = W + (E*Bo*Bo'*E')*dt;
-end
+% finite-horizon controllability gramian W = int_0^T e^(A s) B B' e^(A' s) ds
+% (adaptive quadrature; a Riemann sum on the 1 ms grid is ~0.3% off and
+% W is ill-conditioned, so that error shifts the final state noticeably)
+W = integral(@(s) expm(Ao*s)*(Bo*Bo')*expm(Ao'*s), 0, T, 'ArrayValued', true);
 
 Winv = pinv(W);
 
@@ -44,13 +41,10 @@ end
 
 u = u_star + u_tilde;
 
-% simulate deviation dynamics
-x_tilde = zeros(2,N);
-x_tilde(:,1) = x0;
-for k = 1:N-1
-    xdot = Ao*x_tilde(:,k) + Bo*u_tilde(k);
-    x_tilde(:,k+1) = x_tilde(:,k) + xdot*dt;
-end
+% simulate deviation dynamics (exact for the input interpolated linearly
+% between samples; forward Euler at dt = 1 ms misses the target noticeably)
+[~, ~, xs] = lsim(ss(Ao, Bo, eye(2), 0), u_tilde, t, x0, 'foh');
+x_tilde = xs.';
 
 % convert to absolute states for plotting
 x_abs = x_tilde + x_star;

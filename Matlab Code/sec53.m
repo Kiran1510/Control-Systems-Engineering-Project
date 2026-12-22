@@ -27,24 +27,20 @@ Tmax = 5;
 t = 0:dt:Tmax;
 N = numel(t);
 
-% initialize states
-x = zeros(2,N);
-xhat = zeros(2,N);
-uabs = zeros(1,N);
-x(:,1) = [19.5;0.30] - x_star;
-xhat(:,1) = [2;-0.1];
+% initial states (deviation coordinates)
+x0    = [19.5;0.30] - x_star;
+xhat0 = [2;-0.1];
 
-% run closed-loop simulation
-for k = 1:N-1
-    y = C*x(:,k);
-    u = u_star - K*xhat(:,k);
-    u = min(max(u,u_min),u_max);
-    uabs(k) = u;
-    u_tilde = u - u_star;
-    x(:,k+1) = x(:,k) + (A*x(:,k) + B*u_tilde)*dt;
-    xhat(:,k+1) = xhat(:,k) + ...
-        (A*xhat(:,k) + B*u_tilde + L*(y - C*xhat(:,k)))*dt;
-end
+% run closed-loop simulation: continuous plant, observer and saturated
+% feedback (the torque hits both limits, so lsim does not apply);
+% integrated with ode45 at tight tolerances and sampled every dt
+u_dev = @(xh) min(max(u_star - K*xh, u_min), u_max) - u_star;
+f = @(~, z) [A*z(1:2) + B*u_dev(z(3:4)); ...
+             A*z(3:4) + B*u_dev(z(3:4)) + L*(C*z(1:2) - C*z(3:4))];
+[~, Z] = ode45(f, t, [x0; xhat0], odeset('RelTol', 1e-10, 'AbsTol', 1e-12));
+x    = Z(:,1:2).';
+xhat = Z(:,3:4).';
+uabs = u_star + u_dev(xhat);
 
 % convert to absolute coordinates
 x_abs = x + x_star;
@@ -68,7 +64,6 @@ N = numel(t);
 
 % setup figure
 fig = figure('Color','k','Position',[100 100 1200 600]);
-set(fig,'Renderer','opengl');
 
 % left panel: car animation
 axA = subplot(2,2,[1 3]);

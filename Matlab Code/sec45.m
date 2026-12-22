@@ -81,55 +81,20 @@ x_true(:,1) = [Sx0; Vx0; lambda0];
 xhat_dev = zeros(2, N);
 xhat_dev(:,1) = [0; 0];
 
-u = zeros(1, N);
-
-% main simulation loop
-for k = 1:N-1
-    tk = t(k);
-
-    Vx     = x_true(2,k);
-    lambda = x_true(3,k);
-
-    % choose friction params (disturbance)
-    if tk < t_switch
-        c_now = c_dry;
-    else
-        c_now = c_wet;
-    end
-
-    % nonlinear friction
-    mu = mu_friction(lambda, Vx, c_now);
-
-    % control law using estimated deviation state
-    du = -K * xhat_dev(:,k);
-    u_cmd = u_star + du;
-
-    % saturate physical torque
-    u_cmd = min(max(u_cmd, u_min), u_max);
-    u(k)  = u_cmd;
-
-    % nonlinear plant dynamics
-    Vx_safe = max(Vx, 0.5);
-    
-    Sx_dot = Vx;
-    Vx_dot = -mu * g;
-
-    w = (1 - lambda) * Vx / R;
-    w_dot = (mu*FN*R - u_cmd) / Jw;
-    lambda_dot = -(R/Vx_safe)*w_dot + (R*w/(Vx_safe^2))*Vx_dot;
-
-    % integrate true states
-    x_true(:,k+1) = x_true(:,k) + dt * [Sx_dot; Vx_dot; lambda_dot];
-
-    % observer (deviation coordinates)
-    y_dev = lambda - lambda_star;
-    u_dev = u_cmd - u_star;
-
-    xhat_dev_dot = Ao*xhat_dev(:,k) + Bo*u_dev + L*(y_dev - Co*xhat_dev(:,k));
-    xhat_dev(:,k+1) = xhat_dev(:,k) + dt*xhat_dev_dot;
-end
-
-u(end) = u(end-1);
+% main simulation: nonlinear plant + linear observer, integrated with ode45
+% (tight tolerances) and sampled every dt; the friction parameters switch at
+% t_switch, so the two segments are integrated separately
+p = struct('u_star',u_star, 'K',K, 'u_min',u_min, 'u_max',u_max, ...
+           'lambda_star',lambda_star, 'Ao',Ao, 'Bo',Bo, 'Co',Co, 'L',L, ...
+           'g',g, 'R',R, 'Jw',Jw, 'FN',FN);
+opts = odeset('RelTol', 1e-10, 'AbsTol', 1e-12);
+k_sw = find(t >= t_switch, 1);
+[~, Z1] = ode45(@(~, z) closed_loop_rhs(z, p, c_dry), t(1:k_sw), [x_true(:,1); xhat_dev(:,1)], opts);
+[~, Z2] = ode45(@(~, z) closed_loop_rhs(z, p, c_wet), t(k_sw:end), Z1(end,:).', opts);
+Z = [Z1; Z2(2:end,:)];
+x_true   = Z(:,1:3).';
+xhat_dev = Z(:,4:5).';
+u        = min(max(u_star - K*xhat_dev, u_min), u_max);
 
 % convert to absolute for plotting
 lam_tr = x_true(3,:);
@@ -138,11 +103,16 @@ lamhat_tr = lambda_star + xhat_dev(2,:);
 % performance metrics
 tol = 0.02*abs(lambda_star);
 
-settled_idx = find(abs(lam_tr - lambda_star) <= tol, 1, 'first');
-if isempty(settled_idx)
-    ts_actual = NaN;
+% settling time: time after which slip stays inside the 2% band
+in_band   = abs(lam_tr - lambda_star) <= tol;
+first_idx = find(in_band, 1, 'first');
+last_out  = find(~in_band, 1, 'last');
+if isempty(last_out)
+    ts_actual = t(1);
+elseif last_out == numel(t)
+    ts_actual = NaN;              % still outside the band at the end
 else
-    ts_actual = t(settled_idx);
+    ts_actual = t(last_out + 1);  % last exit; stays inside after this
 end
 
 overshoot = (max(lam_tr) - lambda_star) / lambda_star * 100;
@@ -152,23 +122,26 @@ fprintf('performance (4.5 disturbed nonlinear):\n');
 fprintf('  overshoot = %.2f %%\n', overshoot);
 fprintf('  ss error  = %.6f\n', ss_err);
 if isnan(ts_actual)
-    fprintf('  ts(2%%)    = NaN\n');
+    fprintf('  ts(2%%)    = not settled within %.1f s\n', t_sim);
 else
     fprintf('  ts(2%%)    = %.3f s\n', ts_actual);
+end
+if ~isempty(first_idx)
+    fprintf('  first entry into 2%% band = %.3f s\n', t(first_idx));
 end
 fprintf('control effort:\n');
 fprintf('  u range = [%.2f, %.2f] N*m\n\n', min(u), max(u));
 
 % add comparison to section 4.4
 fprintf('comparison to section 4.4 (no disturbance):\n');
-fprintf('  4.4 overshoot: 50.17%%, 4.5 overshoot: %.2f%%\n', overshoot);
-fprintf('  4.4 ts: 0.039s, 4.5 ts: ');
+fprintf('  4.4 overshoot: 50.09%%, 4.5 overshoot: %.2f%%\n', overshoot);
+fprintf('  4.4 ts: not settled within 5.0 s, 4.5 ts: ');
 if isnan(ts_actual)
-    fprintf('NaN\n');
+    fprintf('not settled within %.1f s\n', t_sim);
 else
     fprintf('%.3fs\n', ts_actual);
 end
-fprintf('  disturbance causes additional transient at t=%.2fs\n\n', t_switch);
+fprintf('  friction switches dry->wet at t=%.2fs\n\n', t_switch);
 
 % plotting results - clean 1x3 horizontal layout
 figure('Position',[100 100 1400 400]);
@@ -214,7 +187,7 @@ legend('error','0','pm 2 percent band','friction drop','Location','best');
 sgtitle(sprintf('Section 4.5: Disturbed CNL plant (dry->wet at t=%.2fs) with observer-based controller', t_switch), ...
     'FontSize', 14, 'FontWeight', 'bold');
 
-%% local function
+%% local functions
 function mu = mu_friction(lambda, Vx, c)
     % keep lambda in reasonable range
     lam = max(min(lambda, 1.0), -0.2);
@@ -223,4 +196,33 @@ function mu = mu_friction(lambda, Vx, c)
     
     % clamp mu to physical bounds
     mu = max(min(mu, 1.5), -1.5);
+end
+
+function dz = closed_loop_rhs(z, p, c_now)
+    Vx       = z(2);
+    lambda   = z(3);
+    xhat_dev = z(4:5);
+
+    % nonlinear friction
+    mu = mu_friction(lambda, Vx, c_now);
+
+    % control law using estimated deviation state, with saturation
+    u_cmd = min(max(p.u_star - p.K*xhat_dev, p.u_min), p.u_max);
+
+    % nonlinear plant dynamics
+    Vx_safe = max(Vx, 0.5);
+
+    Sx_dot = Vx;
+    Vx_dot = -mu * p.g;
+
+    w = (1 - lambda) * Vx / p.R;
+    w_dot = (mu*p.FN*p.R - u_cmd) / p.Jw;
+    lambda_dot = -(p.R/Vx_safe)*w_dot + (p.R*w/(Vx_safe^2))*Vx_dot;
+
+    % observer (deviation coordinates)
+    y_dev = lambda - p.lambda_star;
+    u_dev = u_cmd - p.u_star;
+    xhat_dev_dot = p.Ao*xhat_dev + p.Bo*u_dev + p.L*(y_dev - p.Co*xhat_dev);
+
+    dz = [Sx_dot; Vx_dot; lambda_dot; xhat_dev_dot];
 end

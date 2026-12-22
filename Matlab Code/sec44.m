@@ -87,70 +87,16 @@ x(:,1) = [Sx0; Vx0; lam0];
 xhat = zeros(2, N);
 xhat(:,1) = [0; 0];  % start with zero deviation estimate
 
-% DEBUG: Check initial values
-fprintf('=== DEBUG: Initial Conditions ===\n');
-fprintf('True initial (absolute): Vx0=%.2f, lam0=%.2f\n', Vx0, lam0);
-fprintf('Observer initial (deviation): xhat=[%.2f; %.2f]\n', xhat(1,1), xhat(2,1));
-fprintf('Observer initial (absolute): Vxhat=%.2f, lamhat=%.2f\n', ...
-    Vx_star+xhat(1,1), lambda_star+xhat(2,1));
-fprintf('Expected Vxhat_tr(1) should be: %.2f\n\n', Vx_star+xhat(1,1));
-
-u  = zeros(1, N);
-
-% closed-loop simulation
-for k = 1:N-1
-    % measurement from nonlinear plant
-    y      = x(3,k);
-    ytilde = y - lambda_star;
-
-    % current estimated deviation state
-    dxhat = xhat(:,k);
-
-    % state feedback using estimated deviation state
-    du_k = -K * dxhat;
-    u_k  = u_star + du_k;
-
-    % saturation
-    u_k  = min(max(u_k, u_min), u_max);
-    du_k = u_k - u_star;
-
-    u(k)  = u_k;
-
-    % nonlinear plant dynamics
-    Vx  = x(2,k);
-    lam = x(3,k);
-
-    Vx_safe = max(Vx, 0.1);
-
-    mu = mu_friction(lam, Vx_safe, c1,c2,c3,c4);
-
-    Sx_dot = Vx;
-    Vx_dot = -mu * g;
-
-    w = (1 - lam) * Vx / R;
-    w_dot = (mu*FN*R - u_k) / Jw;
-    lam_dot = -(R/Vx_safe)*w_dot + (R*w/(Vx_safe^2))*Vx_dot;
-
-    xdot = [Sx_dot; Vx_dot; lam_dot];
-
-    % integrate nonlinear plant
-    x(:,k+1) = x(:,k) + xdot*dt;
-
-    % linear observer (deviation coordinates)
-    innov = ytilde - Co*dxhat;
-    dxhat_dot = Ao*dxhat + Bo*du_k + L*innov;
-    xhat(:,k+1) = xhat(:,k) + dxhat_dot*dt;
-end
-
-u(end) = u(end-1);
-
-% DEBUG: Check after simulation
-fprintf('=== DEBUG: After Simulation ===\n');
-fprintf('xhat(1,1) = %.6f (should be 0)\n', xhat(1,1));
-fprintf('xhat(2,1) = %.6f (should be 0)\n', xhat(2,1));
-fprintf('xhat(1,end) = %.6f\n', xhat(1,end));
-fprintf('xhat(2,end) = %.6f\n', xhat(2,end));
-fprintf('\n');
+% closed-loop simulation: nonlinear plant + linear observer, integrated with
+% ode45 (tight tolerances) and sampled every dt; z = [Sx; Vx; lambda; dxhat]
+p = struct('u_star',u_star, 'K',K, 'u_min',u_min, 'u_max',u_max, ...
+           'lambda_star',lambda_star, 'Ao',Ao, 'Bo',Bo, 'Co',Co, 'L',L, ...
+           'g',g, 'R',R, 'Jw',Jw, 'FN',FN, 'c',[c1 c2 c3 c4]);
+[~, Z] = ode45(@(~, z) closed_loop_rhs(z, p), t, [x(:,1); xhat(:,1)], ...
+               odeset('RelTol', 1e-10, 'AbsTol', 1e-12));
+x    = Z(:,1:3).';
+xhat = Z(:,4:5).';
+u    = min(max(u_star - K*xhat, u_min), u_max);
 
 % build estimated full trajectories for plotting
 Vx_tr   = x(2,:);
@@ -159,21 +105,19 @@ lam_tr  = x(3,:);
 Vxhat_tr  = Vx_star + xhat(1,:);
 lamhat_tr = lambda_star + xhat(2,:);
 
-% DEBUG: Check plotting arrays
-fprintf('=== DEBUG: Plotting Arrays ===\n');
-fprintf('Vxhat_tr(1) = %.6f (should be %.2f)\n', Vxhat_tr(1), Vx_star);
-fprintf('Vxhat_tr(end) = %.6f (should be near %.2f)\n', Vxhat_tr(end), Vx_star);
-fprintf('lamhat_tr(1) = %.6f (should be %.2f)\n', lamhat_tr(1), lambda_star);
-fprintf('lamhat_tr(end) = %.6f (should be near %.2f)\n\n', lamhat_tr(end), lambda_star);
-
 % performance metrics
 tol = 0.02 * abs(lambda_star);
 
-idx_settle = find(abs(lam_tr - lambda_star) <= tol, 1, 'first');
-if isempty(idx_settle)
-    ts_actual = NaN;
+% settling time: time after which slip stays inside the 2% band
+in_band   = abs(lam_tr - lambda_star) <= tol;
+first_idx = find(in_band, 1, 'first');
+last_out  = find(~in_band, 1, 'last');
+if isempty(last_out)
+    ts_actual = t(1);
+elseif last_out == numel(t)
+    ts_actual = NaN;              % still outside the band at the end
 else
-    ts_actual = t(idx_settle);
+    ts_actual = t(last_out + 1);  % last exit; stays inside after this
 end
 
 overshoot = (max(lam_tr) - lambda_star) / lambda_star * 100;
@@ -183,9 +127,12 @@ fprintf('performance (nonlinear + observer-based):\n');
 fprintf('  overshoot = %.2f %%\n', overshoot);
 fprintf('  ss error  = %.6f\n', ss_err);
 if isnan(ts_actual)
-    fprintf('  ts(2%%)    = NaN (not within window)\n');
+    fprintf('  ts(2%%)    = not settled within %.1f s\n', t_sim);
 else
     fprintf('  ts(2%%)    = %.3f s\n', ts_actual);
+end
+if ~isempty(first_idx)
+    fprintf('  first entry into 2%% band = %.3f s\n', t(first_idx));
 end
 
 fprintf('\ncontrol effort:\n');
@@ -195,12 +142,16 @@ fprintf('  sat = [%.1f, %.1f] N*m\n\n', u_min, u_max);
 
 % add comparison to section 4.3
 fprintf('comparison to section 4.3 (linear plant):\n');
-fprintf('  4.3 overshoot: 171.36%%, 4.4 overshoot: %.2f%%\n', overshoot);
-fprintf('  4.3 ts: 2.907s, 4.4 ts: %.3fs\n', ts_actual);
-if ts_actual < 2.907
-    fprintf('  improvement: %.2f%% less overshoot, %.3fs faster\n\n', 171.36-overshoot, 2.907-ts_actual);
+fprintf('  4.3 overshoot: 171.08%%, 4.4 overshoot: %.2f%%\n', overshoot);
+if isnan(ts_actual)
+    fprintf('  4.3 ts: 2.911s, 4.4 ts: not settled within %.1f s\n', t_sim);
+    fprintf('  difference: %.2f%% less overshoot\n\n', 171.08-overshoot);
+elseif ts_actual < 2.911
+    fprintf('  4.3 ts: 2.911s, 4.4 ts: %.3fs\n', ts_actual);
+    fprintf('  difference: %.2f%% less overshoot, %.3fs faster\n\n', 171.08-overshoot, 2.911-ts_actual);
 else
-    fprintf('  difference: %.2f%% less overshoot, %.3fs slower\n\n', 171.36-overshoot, ts_actual-2.907);
+    fprintf('  4.3 ts: 2.911s, 4.4 ts: %.3fs\n', ts_actual);
+    fprintf('  difference: %.2f%% less overshoot, %.3fs slower\n\n', 171.08-overshoot, ts_actual-2.911);
 end
 
 % plotting results - clean 2x2 layout
@@ -254,7 +205,32 @@ legend('error', '0', 'pm 2 percent band', 'Location','best');
 sgtitle('Section 4.4: Observer-based Controller Applied to Nonlinear ABS Plant', ...
     'FontSize', 14, 'FontWeight','bold');
 
-%% local function
+%% local functions
 function mu = mu_friction(lambda, Vx, c1,c2,c3,c4)
     mu = (c1*(1-exp(-c2*lambda)) - c3*lambda) * exp(-c4*Vx);
+end
+
+function dz = closed_loop_rhs(z, p)
+    Vx    = z(2);
+    lam   = z(3);
+    dxhat = z(4:5);
+
+    % state feedback using estimated deviation state, with saturation
+    u_k  = min(max(p.u_star - p.K*dxhat, p.u_min), p.u_max);
+    du_k = u_k - p.u_star;
+
+    % nonlinear plant dynamics
+    Vx_safe = max(Vx, 0.1);
+    mu = mu_friction(lam, Vx_safe, p.c(1), p.c(2), p.c(3), p.c(4));
+
+    Sx_dot = Vx;
+    Vx_dot = -mu * p.g;
+
+    w = (1 - lam) * Vx / p.R;
+    w_dot = (mu*p.FN*p.R - u_k) / p.Jw;
+    lam_dot = -(p.R/Vx_safe)*w_dot + (p.R*w/(Vx_safe^2))*Vx_dot;
+
+    % linear observer (deviation coordinates), measurement y = lambda
+    innov = (lam - p.lambda_star) - p.Co*dxhat;
+    dz = [Sx_dot; Vx_dot; lam_dot; p.Ao*dxhat + p.Bo*du_k + p.L*innov];
 end

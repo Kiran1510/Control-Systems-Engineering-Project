@@ -40,40 +40,40 @@ fprintf('closed-loop poles: %.6f%+.6fj, %.6f%+.6fj\n\n', ...
 t_sim = 5.0; dt = 0.001; t = 0:dt:t_sim;
 x0 = [0; 19.5; 0.30];
 xo_star = [Vx_star; lambda_star];
-x = zeros(3, length(t));
-u = zeros(1, length(t));
-x(:,1) = x0;
 
-for k = 1:length(t)-1
-    Vx = x(2,k);
-    lam = x(3,k);
-    xo = [Vx; lam];
-    dxo = xo - xo_star;
-    du = -K*dxo;
-    u(k) = u_star + du;
-    d_dxo = Acl*dxo;
-    xdot = [Vx; d_dxo(1); d_dxo(2)];
-    x(:,k+1) = x(:,k) + xdot*dt;
-end
-u(end) = u(end-1);
+% exact simulation of the closed loop: states [Sx; dVx; dlambda],
+% d(dxo)/dt = Acl*dxo and Sx_dot = Vx* + dVx (constant unit input adds Vx*)
+A_aug = [0 1 0; zeros(2,1) Acl];
+B_aug = [Vx_star; 0; 0];
+[~, ~, xs] = lsim(ss(A_aug, B_aug, eye(3), 0), ones(size(t)), t, [x0(1); x0(2:3) - xo_star]);
+x = xs.' + [0; xo_star];
+u = u_star - K*(x(2:3,:) - xo_star);
 
 % performance metrics
 lambda_traj = x(3,:);
 tol = 0.02*abs(lambda_star);
-settled_idx = find(abs(lambda_traj - lambda_star) <= tol, 1);
-if isempty(settled_idx)
-    ts_actual = NaN;
+% settling time: time after which slip stays inside the 2% band
+in_band   = abs(lambda_traj - lambda_star) <= tol;
+first_idx = find(in_band, 1, 'first');
+last_out  = find(~in_band, 1, 'last');
+if isempty(last_out)
+    ts_actual = t(1);
+elseif last_out == numel(t)
+    ts_actual = NaN;              % still outside the band at the end
 else
-    ts_actual = t(settled_idx);
+    ts_actual = t(last_out + 1);  % last exit; stays inside after this
 end
 overshoot = (max(lambda_traj) - lambda_star)/lambda_star*100;
 ss_error = abs(lambda_traj(end) - lambda_star);
 
 fprintf('performance:\n');
 if isnan(ts_actual)
-    fprintf('  settling time: >5s\n');
+    fprintf('  settling time: not settled within %.1f s\n', t_sim);
 else
     fprintf('  settling time: %.3fs\n', ts_actual);
+end
+if ~isempty(first_idx)
+    fprintf('  first entry into 2%% band: %.3fs\n', t(first_idx));
 end
 fprintf('  overshoot: %.2f%%\n', overshoot);
 fprintf('  ss error: %.6f\n\n', ss_error);
