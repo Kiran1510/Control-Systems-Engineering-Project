@@ -40,22 +40,14 @@ fprintf('closed-loop poles: %.6f%+.6fj, %.6f%+.6fj\n\n', ...
 t_sim = 5.0; dt = 0.001; t = 0:dt:t_sim;
 x0 = [0; 19.5; 0.30];
 xo_star = [Vx_star; lambda_star];
-x = zeros(3, length(t));
-u = zeros(1, length(t));
-x(:,1) = x0;
 
-for k = 1:length(t)-1
-    Vx = x(2,k);
-    lam = x(3,k);
-    xo = [Vx; lam];
-    dxo = xo - xo_star;
-    du = -K*dxo;
-    u(k) = u_star + du;
-    d_dxo = Acl*dxo;
-    xdot = [Vx; d_dxo(1); d_dxo(2)];
-    x(:,k+1) = x(:,k) + xdot*dt;
-end
-u(end) = u(end-1);
+% exact simulation of the closed loop: states [Sx; dVx; dlambda],
+% d(dxo)/dt = Acl*dxo and Sx_dot = Vx* + dVx (constant unit input adds Vx*)
+A_aug = [0 1 0; zeros(2,1) Acl];
+B_aug = [Vx_star; 0; 0];
+[~, ~, xs] = lsim(ss(A_aug, B_aug, eye(3), 0), ones(size(t)), t, [x0(1); x0(2:3) - xo_star]);
+x = xs.' + [0; xo_star];
+u = u_star - K*(x(2:3,:) - xo_star);
 
 % performance metrics
 lambda_traj = x(3,:);
