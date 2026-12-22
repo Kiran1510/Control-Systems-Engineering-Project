@@ -13,6 +13,8 @@ Course: ME5659 - Control Systems Engineering
 
 This project demonstrates advanced control systems design techniques applied to automotive safety systems. Two comprehensive reports are included:
 
+> The two PDF reports are included as submitted and contain the original claims (for example, slip regulation on the nonlinear plant and rejection of the friction drop). This README reflects what the scripts in `Matlab Code/` actually print and plot.
+
 ### 1. [Final Report - Observer-Based ABS Controller](Final%20Report%20Controls%20Systems.pdf)
 **Complete system analysis and controller design for ABS**
 - Nonlinear quarter-vehicle model with tire-road friction dynamics
