@@ -182,11 +182,11 @@ C = [0  0  1]
 | Metric | Linear Plant (`sec43.m`) | Nonlinear Plant (`sec44.m`) |
 |--------|-------------|-----------------|
 | Overshoot (printed) | 171.08% | 50.09%, which is the initial slip λ₀ = 0.30 (max λ = 0.3002 at t = 0.001 s), not a response overshoot |
-| Settling Time (±2% band) | 2.911s | Does not settle: slip passes through the band at 0.038 s on its way to 0 and does not return |
+| Settling Time (±2% band) | 2.911s | Not settled within 5.0 s: slip first enters the band at 0.038 s on its way to 0 and does not return |
 | Steady-State Error | 0.000129 | 0.200000 (slip ends at 0) |
 | Control Effort | 656.40-764.75 Nm | 0-725.40 Nm; 0 Nm (brake released) from t = 0.123 s to the end |
 
-The scripts' `ts(2%)` is the first sample inside the ±2% band. For the linear plant that is also the settling time; for the nonlinear plant (printed 0.038 s) it is not.
+`ts(2%)` is the time after which slip stays inside the ±2% band. The scripts also print the first entry into the band: 2.911 s for the linear plant (the same as the settling time) and 0.038 s for the nonlinear plant.
 
 ### Vehicle Parameters
 
