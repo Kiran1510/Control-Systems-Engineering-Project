@@ -27,12 +27,9 @@ Tmax = 5;
 t = 0:dt:Tmax;
 N = numel(t);
 
-% initialize states
-x = zeros(2,N);
-xhat = zeros(2,N);
-uabs = zeros(1,N);
-x(:,1) = [19.5;0.30] - x_star;
-xhat(:,1) = [2;-0.1];
+% initial states (deviation coordinates)
+x0    = [19.5;0.30] - x_star;
+xhat0 = [2;-0.1];
 
 % run closed-loop simulation: continuous plant, observer and saturated
 % feedback (the torque hits both limits, so lsim does not apply);
@@ -40,7 +37,7 @@ xhat(:,1) = [2;-0.1];
 u_dev = @(xh) min(max(u_star - K*xh, u_min), u_max) - u_star;
 f = @(~, z) [A*z(1:2) + B*u_dev(z(3:4)); ...
              A*z(3:4) + B*u_dev(z(3:4)) + L*(C*z(1:2) - C*z(3:4))];
-[~, Z] = ode45(f, t, [x(:,1); xhat(:,1)], odeset('RelTol', 1e-10, 'AbsTol', 1e-12));
+[~, Z] = ode45(f, t, [x0; xhat0], odeset('RelTol', 1e-10, 'AbsTol', 1e-12));
 x    = Z(:,1:2).';
 xhat = Z(:,3:4).';
 uabs = u_star + u_dev(xhat);
