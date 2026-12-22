@@ -212,7 +212,7 @@ The scripts' `ts(2%)` is the first sample inside the ±2% band. For the linear p
 ### 4. Practical Implications
 - Controller uses **only wheel speed sensors** (no direct velocity measurement needed)
 - **Bounded control effort** within actuator limits (0-1200 Nm)
-- **Observer convergence:** 0.446 s on the linearized plant (first time the Vx error is within 0.2 m/s, `sec42.m`). On the nonlinear plant the estimate diverges: 56.08 m/s at t = 5 s against a true 18.89 m/s (`sec44.m`)
+- **Observer convergence:** 0.446 s on the linearized plant (first time the Vx error is within 0.2 m/s, `sec42.m`). On the nonlinear plant the estimate diverges: 56.08 m/s at t = 5 s against a true 18.89 m/s (final values of the simulated trajectories `Vxhat_tr` and `Vx_tr` in `sec44.m`)
 - **Model mismatch:** the design that works on the linearized plant does not carry over to the nonlinear plant (see Controller Performance above)
 
 ## Applications
