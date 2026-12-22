@@ -67,7 +67,7 @@ Control-Systems-Engineering-Project/
 │   ├── sec42.m           # Section 4.2: Luenberger observer
 │   ├── sec43.m           # Section 4.3: Observer-based control (linear)
 │   ├── sec44.m           # Section 4.4: Nonlinear plant application
-│   ├── sec45.m           # Section 4.5: Disturbance rejection
+│   ├── sec45.m           # Section 4.5: Dry→wet friction change
 │   ├── sec51.m           # Section 5.1: Minimum energy control
 │   ├── sec52.m           # Section 5.2: Observer convergence demo
 │   └── sec53.m           # Section 5.3: Animated ABS simulation
@@ -114,10 +114,10 @@ run('sec42.m')
 % Observer-based control on linear plant
 run('sec43.m')
 
-% Nonlinear plant validation
+% Observer-based control on nonlinear plant
 run('sec44.m')
 
-% Disturbance rejection
+% Nonlinear plant with dry→wet friction change
 run('sec45.m')
 
 % Minimum energy control
