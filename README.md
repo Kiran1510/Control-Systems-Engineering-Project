@@ -51,7 +51,7 @@ Wheel Speed Sensors → Observer → State Feedback Controller → Brake Modulat
 ```
 
 ### Key Achievements
-- **Stability Analysis:** Identified unstable open-loop system with eigenvalues at {0, 0.0203, 2.9059}
+- **Stability Analysis:** Identified unstable open-loop system with eigenvalues at {0, 0.0203, 2.9059} (`sec3_analysis.m`)
 - **Controllability:** Full rank controllability matrix - all states controllable via brake torque
 - **Observability:** Rank-2 observable subsystem [Vx, λ] sufficient for ABS control
 - **Controller Design:** Pole placement with ts = 2s, ζ = 0.9 specifications
@@ -65,6 +65,7 @@ Wheel Speed Sensors → Observer → State Feedback Controller → Brake Modulat
 ```
 Control-Systems-Engineering-Project/
 ├── Matlab Code/           # MATLAB simulation files
+│   ├── sec3_analysis.m   # Section 3: Linearization, eigenvalues, controllability/observability, standard form
 │   ├── sec41.m           # Section 4.1: State feedback controller
 │   ├── sec42.m           # Section 4.2: Luenberger observer
 │   ├── sec43.m           # Section 4.3: Observer-based control (linear)
@@ -100,13 +101,16 @@ All sections include comprehensive plots:
 ## Getting Started
 
 ### Prerequisites
-- MATLAB R2020b or later (all eight scripts run without errors on R2026a)
+- MATLAB R2020b or later (all nine scripts run without errors on R2026a)
 - Control System Toolbox (`place`)
 
 ### Running the Code
 
 Each MATLAB file is self-contained and can be run independently:
 ```matlab
+% Linearization and open-loop analysis
+run('sec3_analysis.m')
+
 % State feedback controller
 run('sec41.m')
 
@@ -156,7 +160,7 @@ To view the ABS animation:
 ```
 Dry road: c₁ = 1.2801, c₂ = 23.99, c₃ = 0.52, c₄ = 0.03. Wet road (`sec45.m`): c₁ = 0.70, c₂ = 15.00, c₃ = 0.35, c₄ = 0.03.
 
-**Linearized System:**
+**Linearized System** (derived by central differences in `sec3_analysis.m`; the other scripts use these values typed to 4 decimals):
 ```
 A = [0      1.0000   0     ]    B = [0      ]
     [0      0.1883   1.4362]        [0      ]
