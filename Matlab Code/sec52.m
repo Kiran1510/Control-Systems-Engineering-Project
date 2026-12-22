@@ -1,7 +1,10 @@
 %% section 5.2: state estimation from output along the same open-loop trajectory as 5.1
 clear; clc; close all;
 
-% make all plot text use LaTeX
+% make all plot text use LaTeX (previous defaults restored at the end)
+old_interp = {get(groot,'defaultTextInterpreter'), ...
+              get(groot,'defaultLegendInterpreter'), ...
+              get(groot,'defaultAxesTickLabelInterpreter')};
 set(groot,'defaultTextInterpreter','latex');
 set(groot,'defaultLegendInterpreter','latex');
 set(groot,'defaultAxesTickLabelInterpreter','latex');
@@ -113,4 +116,9 @@ xlabel('Time (s)'); ylabel('$e_{\lambda}=\lambda-\hat{\lambda}$');
 title('Estimation error in $\lambda$');
 
 sgtitle('Section 5.2: Observer estimates along the SAME open-loop trajectory as 5.1', ...
-    'FontWeight', 'bold');
+    'FontWeight', 'bold', 'Interpreter', 'latex');
+
+% restore the default interpreters for later figures in this session
+set(groot,'defaultTextInterpreter',old_interp{1});
+set(groot,'defaultLegendInterpreter',old_interp{2});
+set(groot,'defaultAxesTickLabelInterpreter',old_interp{3});
