@@ -60,7 +60,22 @@ print_matrix('C', C);
 % stability
 ev = sort(eig(A));
 fprintf('eigenvalues of A: %.4f, %.4f, %.4f\n', ev(1), ev(2), ev(3));
-fprintf('  positive: %d, zero: %d, negative: %d\n\n', sum(ev > 1e-9), sum(abs(ev) <= 1e-9), sum(ev < -1e-9));
+fprintf('  positive: %d, zero: %d, negative: %d\n', sum(ev > 1e-9), sum(abs(ev) <= 1e-9), sum(ev < -1e-9));
+
+% where the slip instability comes from: split of the diagonal term A(3,3)
+%   d(lambda_dot)/d(lambda) = -(FN*R^2/(Vx*Jw) + (1-lambda)*g/Vx)*dmu/dlambda + mu*g/Vx
+a33_slope = -(FN*R^2/(Vx_star*Jw) + (1-lambda_star)*g/Vx_star) * dmu_dlam;
+a33_decel = mu_star*g/Vx_star;
+fprintf('  A(3,3) = %.4f = %.4f (friction slope) + %.4f (deceleration, mu*g/Vx)\n', ...
+    A(3,3), a33_slope, a33_decel);
+
+% same term linearized at the friction peak, where dmu/dlambda = 0
+x_pk  = [0; Vx_star; lambda_peak];
+u_pk  = mu_friction(lambda_peak, Vx_star, c) * FN * R * (1 + (1-lambda_peak)*Jw/(m*R^2));
+dl    = [0; 0; 1e-6];
+f_pk  = (abs_dynamics(x_pk+dl, u_pk, m, Jw, R, g, FN, c) - ...
+         abs_dynamics(x_pk-dl, u_pk, m, Jw, R, g, FN, c)) / (2*dl(3));
+fprintf('  A(3,3) at the friction peak (lambda = %.3f) = %.4f\n\n', lambda_peak, f_pk(3));
 
 % controllability and observability
 Ctrb = [B, A*B, A^2*B];
