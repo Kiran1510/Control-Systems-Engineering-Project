@@ -41,13 +41,10 @@ end
 
 u = u_star + u_tilde;
 
-% simulate deviation dynamics
-x_tilde = zeros(2,N);
-x_tilde(:,1) = x0;
-for k = 1:N-1
-    xdot = Ao*x_tilde(:,k) + Bo*u_tilde(k);
-    x_tilde(:,k+1) = x_tilde(:,k) + xdot*dt;
-end
+% simulate deviation dynamics (exact for the input interpolated linearly
+% between samples; forward Euler at dt = 1 ms misses the target noticeably)
+[~, ~, xs] = lsim(ss(Ao, Bo, eye(2), 0), u_tilde, t, x0, 'foh');
+x_tilde = xs.';
 
 % convert to absolute states for plotting
 x_abs = x_tilde + x_star;
