@@ -133,7 +133,7 @@ if isnan(ts_actual)
 else
     fprintf('%.3fs\n', ts_actual);
 end
-fprintf('  disturbance causes additional transient at t=%.2fs\n\n', t_switch);
+fprintf('  friction switches dry->wet at t=%.2fs\n\n', t_switch);
 
 % plotting results - clean 1x3 horizontal layout
 figure('Position',[100 100 1400 400]);

@@ -137,7 +137,7 @@ fprintf('comparison to section 4.3 (linear plant):\n');
 fprintf('  4.3 overshoot: 171.08%%, 4.4 overshoot: %.2f%%\n', overshoot);
 fprintf('  4.3 ts: 2.911s, 4.4 ts: %.3fs\n', ts_actual);
 if ts_actual < 2.911
-    fprintf('  improvement: %.2f%% less overshoot, %.3fs faster\n\n', 171.08-overshoot, 2.911-ts_actual);
+    fprintf('  difference: %.2f%% less overshoot, %.3fs faster\n\n', 171.08-overshoot, 2.911-ts_actual);
 else
     fprintf('  difference: %.2f%% less overshoot, %.3fs slower\n\n', 171.08-overshoot, ts_actual-2.911);
 end
