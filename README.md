@@ -16,7 +16,7 @@ This project demonstrates advanced control systems design techniques applied to 
 ### 1. [Final Report - Observer-Based ABS Controller](Final%20Report%20Controls%20Systems.pdf)
 **Complete system analysis and controller design for ABS**
 - Nonlinear quarter-vehicle model with tire-road friction dynamics
-- Linearization around optimal slip ratio (λ* = 0.2, Vx* = 20 m/s)
+- Linearization around λ* = 0.2, Vx* = 20 m/s (just past the dry-road friction peak at λ = 0.170)
 - Stability, controllability, and observability analysis
 - Standard form decomposition revealing unobservable position state
 - State feedback controller design using pole placement
@@ -39,7 +39,7 @@ This project demonstrates advanced control systems design techniques applied to 
 - **States:** Stopping distance (Sx), vehicle velocity (Vx), slip ratio (λ)
 - **Control Input:** Brake torque (0-1200 Nm)
 - **Output:** Slip ratio from wheel speed sensors
-- **Operating Point:** λ* = 0.2, Vx* = 20 m/s (maximum friction coefficient)
+- **Operating Point:** λ* = 0.2, Vx* = 20 m/s, slightly past the dry-road friction peak (peak at λ = 0.170; ∂μ/∂λ = −0.1464 at λ*)
 
 ### Control Architecture
 ```
@@ -149,10 +149,11 @@ To view the ABS animation:
 ẋ₃ = -μ(x₃,x₂)Fₙ/x₂[(1-x₃)/m + R²/Jw] + R/(Jwx₂)u
 ```
 
-**Friction Model (Pacejka-style):**
+**Friction Model (Burckhardt, with velocity term):**
 ```
-μ(λ,Vx) = c₁(1-e^(-c₂λ)) - c₃λ · e^(-c₄Vx)
+μ(λ,Vx) = [c₁(1-e^(-c₂λ)) - c₃λ] · e^(-c₄Vx)
 ```
+Dry road: c₁ = 1.2801, c₂ = 23.99, c₃ = 0.52, c₄ = 0.03. Wet road (`sec45.m`): c₁ = 0.70, c₂ = 15.00, c₃ = 0.35, c₄ = 0.03.
 
 **Linearized System:**
 ```
@@ -189,7 +190,7 @@ The scripts' `ts(2%)` is the first sample inside the ±2% band. For the linear p
 | Vehicle Mass | m | 342 kg |
 | Wheel Inertia | Jw | 1.13 kg·m² |
 | Wheel Radius | R | 0.33 m |
-| Normal Force | Fₙ | 3354 N |
+| Normal Force | Fₙ = m·g | 3355 N |
 | Gravity | g | 9.81 m/s² |
 
 ## Key Findings
