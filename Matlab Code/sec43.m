@@ -74,43 +74,22 @@ x0 = [19.5;    % initial velocity
 xhat0 = [Vx_star;
          x0(2)];
 
-% allocate arrays
-x    = zeros(2, N);
-xhat = zeros(2, N);
-u    = zeros(1, N);
-y    = zeros(1, N);
-
-x(:,1)    = x0;
-xhat(:,1) = xhat0;
-
-% simulation loop
+% closed loop with observer feedback, simulated exactly as one linear
+% system in deviation coordinates (du = -K*dxhat):
+%   ddx/dt    = Ao*dx - Bo*K*dxhat
+%   ddxhat/dt = L*Co*dx + (Ao - Bo*K - L*Co)*dxhat
 x_star = [Vx_star; lambda_star];
+A_aug = [Ao, -Bo*K; L*Co, Ao - Bo*K - L*Co];
+[~, ~, xs] = lsim(ss(A_aug, zeros(4,1), eye(4), 0), zeros(1,N), t, [x0 - x_star; xhat0 - x_star]);
+x    = xs(:,1:2).' + x_star;
+xhat = xs(:,3:4).' + x_star;
+y    = Co*x;
+u    = u_star - K*(xhat - x_star);
 
-for k = 1:N-1
-    % measurement
-    y(k) = Co*x(:,k);
-
-    % control law using estimated state
-    du_cmd = -K*(xhat(:,k) - x_star);
-    u(k) = u_star + du_cmd;
-
-    % apply saturation
-    u(k) = min(max(u(k), u_min), u_max);
-
-    % true plant dynamics
-    xdot = Ao*(x(:,k) - x_star) + Bo*(u(k) - u_star);
-
-    % observer dynamics
-    yhat   = Co*xhat(:,k);
-    xhatdot = Ao*(xhat(:,k) - x_star) + Bo*(u(k) - u_star) + L*(y(k) - yhat);
-
-    % integrate states
-    x(:,k+1)    = x(:,k)    + xdot*dt;
-    xhat(:,k+1) = xhat(:,k) + xhatdot*dt;
+% the linear simulation is only valid while the torque stays inside the limits
+if any(u < u_min | u > u_max)
+    error('torque saturates; the linear (lsim) simulation does not apply');
 end
-
-y(end) = Co*x(:,end);
-u(end) = u(end-1);
 
 % performance metrics
 lambda_traj = x(2,:);
@@ -149,9 +128,9 @@ fprintf('  saturation = [%.1f, %.1f] N*m\n\n', u_min, u_max);
 
 % add comparison to section 4.1
 fprintf('comparison to section 4.1 (perfect state feedback):\n');
-fprintf('  4.1 overshoot: 176.56%%, 4.3 overshoot: %.2f%%\n', overshoot);
-fprintf('  4.1 ts: 2.681s, 4.3 ts: %.3fs\n', ts_actual);
-fprintf('  difference: %.2f%% less overshoot, %.3fs slower\n\n', 176.56-overshoot, ts_actual-2.681);
+fprintf('  4.1 overshoot: 176.39%%, 4.3 overshoot: %.2f%%\n', overshoot);
+fprintf('  4.1 ts: 2.685s, 4.3 ts: %.3fs\n', ts_actual);
+fprintf('  difference: %.2f%% less overshoot, %.3fs slower\n\n', 176.39-overshoot, ts_actual-2.685);
 
 % plotting results - clean 2x2 layout
 figure('Position', [100 100 1200 700]);
