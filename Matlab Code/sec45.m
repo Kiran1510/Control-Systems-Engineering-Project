@@ -103,11 +103,16 @@ lamhat_tr = lambda_star + xhat_dev(2,:);
 % performance metrics
 tol = 0.02*abs(lambda_star);
 
-settled_idx = find(abs(lam_tr - lambda_star) <= tol, 1, 'first');
-if isempty(settled_idx)
-    ts_actual = NaN;
+% settling time: time after which slip stays inside the 2% band
+in_band   = abs(lam_tr - lambda_star) <= tol;
+first_idx = find(in_band, 1, 'first');
+last_out  = find(~in_band, 1, 'last');
+if isempty(last_out)
+    ts_actual = t(1);
+elseif last_out == numel(t)
+    ts_actual = NaN;              % still outside the band at the end
 else
-    ts_actual = t(settled_idx);
+    ts_actual = t(last_out + 1);  % last exit; stays inside after this
 end
 
 overshoot = (max(lam_tr) - lambda_star) / lambda_star * 100;
@@ -117,9 +122,12 @@ fprintf('performance (4.5 disturbed nonlinear):\n');
 fprintf('  overshoot = %.2f %%\n', overshoot);
 fprintf('  ss error  = %.6f\n', ss_err);
 if isnan(ts_actual)
-    fprintf('  ts(2%%)    = NaN\n');
+    fprintf('  ts(2%%)    = not settled within %.1f s\n', t_sim);
 else
     fprintf('  ts(2%%)    = %.3f s\n', ts_actual);
+end
+if ~isempty(first_idx)
+    fprintf('  first entry into 2%% band = %.3f s\n', t(first_idx));
 end
 fprintf('control effort:\n');
 fprintf('  u range = [%.2f, %.2f] N*m\n\n', min(u), max(u));
@@ -127,9 +135,9 @@ fprintf('  u range = [%.2f, %.2f] N*m\n\n', min(u), max(u));
 % add comparison to section 4.4
 fprintf('comparison to section 4.4 (no disturbance):\n');
 fprintf('  4.4 overshoot: 50.09%%, 4.5 overshoot: %.2f%%\n', overshoot);
-fprintf('  4.4 ts: 0.038s, 4.5 ts: ');
+fprintf('  4.4 ts: not settled within 5.0 s, 4.5 ts: ');
 if isnan(ts_actual)
-    fprintf('NaN\n');
+    fprintf('not settled within %.1f s\n', t_sim);
 else
     fprintf('%.3fs\n', ts_actual);
 end

@@ -108,11 +108,16 @@ lamhat_tr = lambda_star + xhat(2,:);
 % performance metrics
 tol = 0.02 * abs(lambda_star);
 
-idx_settle = find(abs(lam_tr - lambda_star) <= tol, 1, 'first');
-if isempty(idx_settle)
-    ts_actual = NaN;
+% settling time: time after which slip stays inside the 2% band
+in_band   = abs(lam_tr - lambda_star) <= tol;
+first_idx = find(in_band, 1, 'first');
+last_out  = find(~in_band, 1, 'last');
+if isempty(last_out)
+    ts_actual = t(1);
+elseif last_out == numel(t)
+    ts_actual = NaN;              % still outside the band at the end
 else
-    ts_actual = t(idx_settle);
+    ts_actual = t(last_out + 1);  % last exit; stays inside after this
 end
 
 overshoot = (max(lam_tr) - lambda_star) / lambda_star * 100;
@@ -122,9 +127,12 @@ fprintf('performance (nonlinear + observer-based):\n');
 fprintf('  overshoot = %.2f %%\n', overshoot);
 fprintf('  ss error  = %.6f\n', ss_err);
 if isnan(ts_actual)
-    fprintf('  ts(2%%)    = NaN (not within window)\n');
+    fprintf('  ts(2%%)    = not settled within %.1f s\n', t_sim);
 else
     fprintf('  ts(2%%)    = %.3f s\n', ts_actual);
+end
+if ~isempty(first_idx)
+    fprintf('  first entry into 2%% band = %.3f s\n', t(first_idx));
 end
 
 fprintf('\ncontrol effort:\n');
@@ -135,10 +143,14 @@ fprintf('  sat = [%.1f, %.1f] N*m\n\n', u_min, u_max);
 % add comparison to section 4.3
 fprintf('comparison to section 4.3 (linear plant):\n');
 fprintf('  4.3 overshoot: 171.08%%, 4.4 overshoot: %.2f%%\n', overshoot);
-fprintf('  4.3 ts: 2.911s, 4.4 ts: %.3fs\n', ts_actual);
-if ts_actual < 2.911
+if isnan(ts_actual)
+    fprintf('  4.3 ts: 2.911s, 4.4 ts: not settled within %.1f s\n', t_sim);
+    fprintf('  difference: %.2f%% less overshoot\n\n', 171.08-overshoot);
+elseif ts_actual < 2.911
+    fprintf('  4.3 ts: 2.911s, 4.4 ts: %.3fs\n', ts_actual);
     fprintf('  difference: %.2f%% less overshoot, %.3fs faster\n\n', 171.08-overshoot, 2.911-ts_actual);
 else
+    fprintf('  4.3 ts: 2.911s, 4.4 ts: %.3fs\n', ts_actual);
     fprintf('  difference: %.2f%% less overshoot, %.3fs slower\n\n', 171.08-overshoot, ts_actual-2.911);
 end
 

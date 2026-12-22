@@ -75,12 +75,19 @@ fprintf('final errors at t=%.1f s:\n', t_sim);
 fprintf('  abs(Vx - Vxhat)      = %.8f\n', abs(e(1,end)));
 fprintf('  abs(lambda - lambdahat) = %.8f\n\n', abs(e(2,end)));
 
-% find convergence time (1% error band)
+% find convergence time (1% error band): time after which |Vx - Vxhat|
+% stays within 1% of Vx*
 tol_convergence = 0.01 * Vx_star;
-conv_idx = find(abs(e(1,:)) <= tol_convergence, 1, 'first');
-if ~isempty(conv_idx)
-    t_conv = t(conv_idx);
+last_out = find(abs(e(1,:)) > tol_convergence, 1, 'last');
+if isempty(last_out)
+    t_conv = t(1);
+elseif last_out < numel(t)
+    t_conv = t(last_out + 1);
+end
+if exist('t_conv','var')
     fprintf('observer convergence time (1%% band): %.3f s\n\n', t_conv);
+else
+    fprintf('observer convergence time (1%% band): not converged within %.1f s\n\n', t_sim);
 end
 
 % plotting convergence

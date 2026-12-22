@@ -52,20 +52,28 @@ u = u_star - K*(x(2:3,:) - xo_star);
 % performance metrics
 lambda_traj = x(3,:);
 tol = 0.02*abs(lambda_star);
-settled_idx = find(abs(lambda_traj - lambda_star) <= tol, 1);
-if isempty(settled_idx)
-    ts_actual = NaN;
+% settling time: time after which slip stays inside the 2% band
+in_band   = abs(lambda_traj - lambda_star) <= tol;
+first_idx = find(in_band, 1, 'first');
+last_out  = find(~in_band, 1, 'last');
+if isempty(last_out)
+    ts_actual = t(1);
+elseif last_out == numel(t)
+    ts_actual = NaN;              % still outside the band at the end
 else
-    ts_actual = t(settled_idx);
+    ts_actual = t(last_out + 1);  % last exit; stays inside after this
 end
 overshoot = (max(lambda_traj) - lambda_star)/lambda_star*100;
 ss_error = abs(lambda_traj(end) - lambda_star);
 
 fprintf('performance:\n');
 if isnan(ts_actual)
-    fprintf('  settling time: >5s\n');
+    fprintf('  settling time: not settled within %.1f s\n', t_sim);
 else
     fprintf('  settling time: %.3fs\n', ts_actual);
+end
+if ~isempty(first_idx)
+    fprintf('  first entry into 2%% band: %.3fs\n', t(first_idx));
 end
 fprintf('  overshoot: %.2f%%\n', overshoot);
 fprintf('  ss error: %.6f\n\n', ss_error);

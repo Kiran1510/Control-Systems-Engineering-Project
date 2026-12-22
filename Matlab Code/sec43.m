@@ -95,13 +95,17 @@ end
 lambda_traj = x(2,:);
 lambda_ss   = lambda_star;
 
-% settling time (2% band)
+% settling time (2% band): time after which slip stays inside the band
 tol = 0.02*abs(lambda_ss);
-idx = find(abs(lambda_traj - lambda_ss) <= tol, 1, 'first');
-if isempty(idx)
-    ts_actual = NaN;
+in_band   = abs(lambda_traj - lambda_ss) <= tol;
+first_idx = find(in_band, 1, 'first');
+last_out  = find(~in_band, 1, 'last');
+if isempty(last_out)
+    ts_actual = t(1);
+elseif last_out == numel(t)
+    ts_actual = NaN;              % still outside the band at the end
 else
-    ts_actual = t(idx);
+    ts_actual = t(last_out + 1);  % last exit; stays inside after this
 end
 
 % overshoot and steady-state error
@@ -116,10 +120,14 @@ fprintf('performance (observer-based):\n');
 fprintf('  overshoot = %.2f %%\n', overshoot);
 fprintf('  ss error  = %.6f\n', ss_error);
 if isnan(ts_actual)
-    fprintf('  ts(2%%)    = NaN (not within window)\n\n');
+    fprintf('  ts(2%%)    = not settled within %.1f s\n', t_sim);
 else
-    fprintf('  ts(2%%)    = %.3f s\n\n', ts_actual);
+    fprintf('  ts(2%%)    = %.3f s\n', ts_actual);
 end
+if ~isempty(first_idx)
+    fprintf('  first entry into 2%% band = %.3f s\n', t(first_idx));
+end
+fprintf('\n');
 
 fprintf('control effort:\n');
 fprintf('  u* = %.2f N*m\n', u_star);
