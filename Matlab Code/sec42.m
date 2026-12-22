@@ -58,38 +58,16 @@ xo_star = [Vx_star; lambda_star];
 xo0 = [19.5; 0.30];      % true state (non-equilibrium)
 xhat0 = [23.0; 0.10];    % initial estimate (intentionally wrong)
 
-xo   = zeros(2, length(t));
-xhat = zeros(2, length(t));
-u    = zeros(1, length(t));
-y    = zeros(1, length(t));
-xo(:,1)   = xo0;
-xhat(:,1) = xhat0;
-
-for k = 1:length(t)-1
-    % true deviation from equilibrium
-    dx = xo(:,k) - xo_star;
-    
-    % control law
-    du = -K * dx;
-    u(k) = u_star + du;
-    
-    % measurement
-    y(k) = Co * xo(:,k);
-    
-    % true system dynamics
-    ddx = Acl * dx;
-    xo(:,k+1) = xo(:,k) + ddx*dt;
-    
-    % observer update
-    dxhat = xhat(:,k) - xo_star;
-    dy    = y(k) - lambda_star;
-    dyhat = (Co*xhat(:,k)) - lambda_star;
-    ddxhat = Ao*dxhat + Bo*du + L*(dy - dyhat);
-    xhat(:,k+1) = xhat(:,k) + ddxhat*dt;
-end
-
-u(end) = u(end-1);
-y(end) = Co*xo(:,end);
+% true closed loop (feedback on the true state) and observer, simulated
+% exactly as one linear system in deviation coordinates:
+%   ddx/dt    = Acl*dx
+%   ddxhat/dt = Ao*dxhat + Bo*du + L*(dy - dyhat),  du = -K*dx
+A_aug = [Acl, zeros(2); L*Co - Bo*K, Ao - L*Co];
+[~, ~, xs] = lsim(ss(A_aug, zeros(4,1), eye(4), 0), zeros(size(t)), t, [xo0 - xo_star; xhat0 - xo_star]);
+xo   = xs(:,1:2).' + xo_star;
+xhat = xs(:,3:4).' + xo_star;
+u    = u_star - K*(xo - xo_star);
+y    = Co*xo;
 
 % estimation error analysis
 e = xo - xhat;
