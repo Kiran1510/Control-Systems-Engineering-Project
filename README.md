@@ -73,10 +73,11 @@ Control-Systems-Engineering-Project/
 │   ├── sec45.m           # Section 4.5: Dry→wet friction change
 │   ├── sec51.m           # Section 5.1: Minimum energy control
 │   ├── sec52.m           # Section 5.2: Observer convergence demo
-│   └── sec53.m           # Section 5.3: Animated ABS simulation
+│   ├── sec53.m           # Section 5.3: Animated ABS simulation
 │   └── sec53.gif         # Animation output (6.63 MB)
 ├── Extra Credit Control Systems.pdf       # Extra credit report
 ├── Final Report Controls Systems.pdf      # Main project report
+├── LICENSE                                # MIT License
 └── README.md                              # This file
 ```
 
