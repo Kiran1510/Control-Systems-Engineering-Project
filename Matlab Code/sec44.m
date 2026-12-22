@@ -87,14 +87,6 @@ x(:,1) = [Sx0; Vx0; lam0];
 xhat = zeros(2, N);
 xhat(:,1) = [0; 0];  % start with zero deviation estimate
 
-% DEBUG: Check initial values
-fprintf('=== DEBUG: Initial Conditions ===\n');
-fprintf('True initial (absolute): Vx0=%.2f, lam0=%.2f\n', Vx0, lam0);
-fprintf('Observer initial (deviation): xhat=[%.2f; %.2f]\n', xhat(1,1), xhat(2,1));
-fprintf('Observer initial (absolute): Vxhat=%.2f, lamhat=%.2f\n', ...
-    Vx_star+xhat(1,1), lambda_star+xhat(2,1));
-fprintf('Expected Vxhat_tr(1) should be: %.2f\n\n', Vx_star+xhat(1,1));
-
 u  = zeros(1, N);
 
 % closed-loop simulation
@@ -144,27 +136,12 @@ end
 
 u(end) = u(end-1);
 
-% DEBUG: Check after simulation
-fprintf('=== DEBUG: After Simulation ===\n');
-fprintf('xhat(1,1) = %.6f (should be 0)\n', xhat(1,1));
-fprintf('xhat(2,1) = %.6f (should be 0)\n', xhat(2,1));
-fprintf('xhat(1,end) = %.6f\n', xhat(1,end));
-fprintf('xhat(2,end) = %.6f\n', xhat(2,end));
-fprintf('\n');
-
 % build estimated full trajectories for plotting
 Vx_tr   = x(2,:);
 lam_tr  = x(3,:);
 
 Vxhat_tr  = Vx_star + xhat(1,:);
 lamhat_tr = lambda_star + xhat(2,:);
-
-% DEBUG: Check plotting arrays
-fprintf('=== DEBUG: Plotting Arrays ===\n');
-fprintf('Vxhat_tr(1) = %.6f (should be %.2f)\n', Vxhat_tr(1), Vx_star);
-fprintf('Vxhat_tr(end) = %.6f (should be near %.2f)\n', Vxhat_tr(end), Vx_star);
-fprintf('lamhat_tr(1) = %.6f (should be %.2f)\n', lamhat_tr(1), lambda_star);
-fprintf('lamhat_tr(end) = %.6f (should be near %.2f)\n\n', lamhat_tr(end), lambda_star);
 
 % performance metrics
 tol = 0.02 * abs(lambda_star);
