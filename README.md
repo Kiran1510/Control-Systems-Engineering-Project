@@ -26,11 +26,11 @@ This project demonstrates advanced control systems design techniques applied to 
 
 ### 2. [Extra Credit - Advanced Control Techniques](Extra%20Credit%20Control%20Systems.pdf)
 **Minimum energy control and animated visualization**
-- Minimum energy open-loop steering to equilibrium
+- Minimum energy open-loop input toward equilibrium over T = 2 s (the simulated state ends at λ = 0.513, Vx = 20.167 m/s, not at the target)
 - Observer convergence demonstration with poor initial estimates
-- Real-time animated simulation showing ABS operation
+- Animated simulation of the observer-based controller on the linearized model (`sec53.m`)
 - Interactive visualization with heads-up display (HUD)
-- **Key Results:** observer Vx error within 0.2 m/s from t = 0.472 s on the linearized model (`sec52.m`), successful regulation with animation
+- **Key Results:** observer Vx error within 0.2 m/s from t = 0.472 s on the linearized model (`sec52.m`). In the animation (linearized model), slip peaks at 1.468 at t = 1.19 s (the linear model has no limit at λ = 1) and is 0.448 in the last frame (t = 2.42 s), so it has not yet reached 0.2.
 
 ## Technical Highlights
 
@@ -56,8 +56,8 @@ Wheel Speed Sensors → Observer → State Feedback Controller → Brake Modulat
 - **Observer Design:** Luenberger observer with poles 5× the controller poles (−10.000 ± 4.843j). On the linearized plant the Vx estimate is within 0.2 m/s (1% of Vx*) of the true value from t = 0.446 s (`sec42.m`); on the nonlinear plant it diverges (see Key Findings)
 - **Performance:** 171.36% overshoot, 2.907 s settling on the linearized plant; slip is not regulated on the nonlinear plant (see [Performance Metrics](#performance-metrics))
 - **Friction Change:** dry→wet switch at t = 0.5 s (`sec45.m`); it has no effect because slip has already collapsed to 0 (see Key Findings)
-- **Minimum Energy Control:** Optimal open-loop steering within actuator limits
-- **Animation:** Real-time visualization demonstrating control effectiveness
+- **Minimum Energy Control:** the open-loop input stays within actuator limits (497.54-844.07 Nm), but the simulated state misses the target (final deviation [0.166598; 0.313475], i.e. λ = 0.513). The miss is numerical: `sec51.m` computes the controllability Gramian as a Riemann sum, and with an exactly integrated Gramian the same formula reaches the target.
+- **Animation:** GIF of the linearized closed loop showing car position, true vs. estimated Vx and λ, and a HUD
 
 ## Repository Structure
 ```
