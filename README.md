@@ -28,11 +28,11 @@ This project demonstrates advanced control systems design techniques applied to 
 
 ### 2. [Extra Credit - Advanced Control Techniques](Extra%20Credit%20Control%20Systems.pdf)
 **Minimum energy control and animated visualization**
-- Minimum energy open-loop input toward equilibrium over T = 2 s (the script's simulated state ends at λ = −0.006, Vx = 19.892 m/s, short of the target; see Key Achievements)
+- Minimum energy open-loop steering to equilibrium over T = 2 s (the simulated state ends at final deviation [-0.000103; -0.000197] from the target)
 - Observer convergence demonstration with poor initial estimates
 - Animated simulation of the observer-based controller on the linearized model (`sec53.m`)
 - Animated GIF/AVI output with a heads-up display (HUD)
-- **Key Results:** observer Vx error within 0.2 m/s from t = 0.472 s on the linearized model (`sec52.m`). In the animation (linearized model), slip peaks at 1.468 at t = 1.19 s (the linear model has no limit at λ = 1) and is 0.448 in the last frame (t = 2.42 s), so it has not yet reached 0.2.
+- **Key Results:** observer Vx error within 0.2 m/s from t = 0.475 s on the linearized model (`sec52.m`). In the animation (linearized model), slip peaks at 1.468 at t = 1.19 s (the linear model has no limit at λ = 1) and is 0.448 in the last frame (t = 2.42 s), so it has not yet reached 0.2.
 
 ## Technical Highlights
 
@@ -58,7 +58,7 @@ Wheel Speed Sensors → Observer → State Feedback Controller → Brake Modulat
 - **Observer Design:** Luenberger observer with poles 5× the controller poles (−10.000 ± 4.843j). On the linearized plant the Vx estimate is within 0.2 m/s (1% of Vx*) of the true value from t = 0.446 s (`sec42.m`); on the nonlinear plant it diverges (see Key Findings)
 - **Performance:** 171.36% overshoot, 2.907 s settling on the linearized plant; slip is not regulated on the nonlinear plant (see [Performance Metrics](#performance-metrics))
 - **Friction Change:** dry→wet switch at t = 0.5 s (`sec45.m`); it has no effect because slip has already collapsed to 0 (see Key Findings)
-- **Minimum Energy Control:** the input, built from an integrated controllability Gramian, stays within actuator limits (496.74-844.20 Nm). The script's 1 ms forward-Euler simulation of the state ends at final deviation [-0.107561; -0.206175] (λ = −0.006), not at the target. That remaining miss is integration error (about 10× smaller with a 0.1 ms step), not a property of the minimum-energy input.
+- **Minimum Energy Control:** open-loop input from the integrated controllability Gramian steers the linearized model from [21; 0.35] to final deviation [-0.000103; -0.000197] at T = 2 s, within actuator limits (496.74-844.20 Nm; peak |u − u*| = 228.654 Nm)
 - **Animation:** GIF of the linearized closed loop showing car position, true vs. estimated Vx and λ, and a HUD
 
 ## Repository Structure
