@@ -24,13 +24,10 @@ x0_abs = [21; 0.35];
 x0     = x0_abs - x_star;
 xf = [0; 0];
 
-% finite-horizon controllability gramian
-W = zeros(2,2);
-for k = 1:N
-    s  = t(k);
-    E  = expm(Ao*s);
-    W  = W + (E*Bo*Bo'*E')*dt;
-end
+% finite-horizon controllability gramian W = int_0^T e^(A s) B B' e^(A' s) ds
+% (adaptive quadrature; a Riemann sum on the 1 ms grid is ~0.3% off and
+% W is ill-conditioned, so that error shifts the final state noticeably)
+W = integral(@(s) expm(Ao*s)*(Bo*Bo')*expm(Ao'*s), 0, T, 'ArrayValued', true);
 
 Winv = pinv(W);
 
